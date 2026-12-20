@@ -1,0 +1,9 @@
+# Direct dependencies, pinned. Verified to resolve (wheels only) on
+# Python 3.14 / Windows x64 and Python 3.12 / Linux.
+# NOTE: the original pins pydantic==2.11.3 (needs pydantic-core 2.33.1)
+# and scikit-learn==1.6.1 have no Python 3.14 wheels, so they were bumped.
+fastapi==0.115.12
+pydantic==2.12.5
+scikit-learn==1.7.2
+uvicorn==0.34.2
+pytest==9.2.0
