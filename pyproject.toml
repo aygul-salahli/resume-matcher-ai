@@ -1,0 +1,5 @@
+[tool.pytest.ini_options]
+# Put the project root on sys.path so `from src.matcher...` works
+# with a plain `pytest`, not only with `python -m pytest`.
+pythonpath = ["."]
+testpaths = ["tests"]
