@@ -16,19 +16,26 @@ resume-matcher-ai/
 ├── src/
 │   └── matcher/
 │       ├── __init__.py
-│       ├── data_gen.py      # seeded synthetic data generator
-│       ├── taxonomy/        # Week 2: skill normalizer
-│       ├── ranking/         # Week 3: hybrid matcher
-│       ├── safety/          # Week 4: fairness & guardrails
-│       └── api/             # Week 3: FastAPI routes
+│       ├── data_gen.py          # seeded synthetic data generator
+│       ├── taxonomy/
+│       │   ├── __init__.py
+│       │   ├── models.py        # Pydantic models: Taxonomy, SkillEntry, ExtractionResult
+│       │   └── normalizer.py    # extract_skills(): messy text -> canonical skills
+│       ├── ranking/             # planned (Week 3), empty placeholder
+│       ├── safety/              # planned (Week 4), empty placeholder
+│       └── api/                 # planned (Week 3), empty placeholder
 ├── tests/
-│   └── test_data_gen.py
+│   ├── test_data_gen.py
+│   └── test_normalizer.py
 ├── data/
-│   └── synthetic/           # generated JSONL files
-├── pyproject.toml           # pytest configuration
-├── requirements.txt         # pinned dependencies
-├── .env.example             # placeholder config only
-├── .gitattributes           # keeps JSONL line endings as LF
+│   ├── taxonomy.json            # canonical skills and their aliases
+│   └── synthetic/               # generated JSONL files
+├── sql/
+│   └── skill_supply_demand.sql
+├── pyproject.toml               # pytest configuration
+├── requirements.txt             # pinned dependencies
+├── .env.example                 # placeholder config only
+├── .gitattributes               # keeps JSONL line endings as LF
 ├── .gitignore
 └── README.md
 ```
@@ -122,6 +129,36 @@ c0b5615a053ade2c9f819bb9975d0c546ae4a7160ae89732f170333e0ce63a16  applications.j
 2adf15c56b1e438b596476e0fccfc33972f31c440ce904b25ca6369ae9779b56  jobs.jsonl
 ```
 
+## Skill Normalizer
+
+`extract_skills(text)` turns messy resume or job text into canonical skills,
+using the alias dictionary in `data/taxonomy.json`.
+
+```python
+from src.matcher.taxonomy.normalizer import extract_skills
+
+extract_skills("NodeJS, Vue 3, C++, sklearn")
+# {'canonical_skills': ['cpp', 'nodejs', 'scikit-learn', 'vue'],
+#  'matched_aliases': ['NodeJS', 'Vue 3', 'C++', 'sklearn']}
+```
+
+- `canonical_skills`: unique and sorted. `matched_aliases`: the raw spellings
+  found, unique, in order of first appearance.
+- The taxonomy lives in JSON (79 skills, 145 aliases across language, ml,
+  data, database, backend, frontend and devops) and is validated by Pydantic
+  models on load (no alias may belong to two skills).
+- Boundaries use explicit look-arounds instead of `\b`, so `C++`, `C#`,
+  `.NET` and `Node.js` match, while "Go" is not found in "Google" and "R" is
+  not found in "React". A sentence-ending dot is allowed (`I know C++.`).
+- Short ambiguous tokens (`Go`, `R`, `C`, `AI`, `Swift`, `Spark`, `Excel`)
+  are case-sensitive, and `R&D` is not `R`. `golang` matches in any case.
+- Longest alias wins (`c++` over `c`, `javascript` over `java`).
+
+Known limitations: a sentence that starts with a capitalised "Go" ("Go to
+market...") or a hyphenated phrase like "Go-to-market" still matches Go, and a
+skill written only in lower case ("python, go, rust") finds `go` only as
+`golang`. Both are accepted trade-offs of the case-sensitive rule.
+
 ## Run Tests
 
 ```bash
@@ -137,10 +174,10 @@ Tests write to a temporary directory, so they never modify
 - Intentionally messy skill data with aliases and sparse profiles
 - JSONL data export
 - Automated tests (reproducibility, integrity, date logic, messiness)
+- Boundary-safe skill normalizer with a JSON alias taxonomy
 
 ## Future Development
 
-- Skill taxonomy normalization
 - Hybrid candidate ranking
 - Fairness and safety checks
 - FastAPI integration
